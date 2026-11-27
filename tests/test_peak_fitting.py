@@ -94,7 +94,7 @@ def test_settings_can_vary_by_species():
     fits = peak_fitting.fit_dos_peaks(dos_dict=make_dos_dict(), projection="element",
                                       n_peaks={"A": 1}, smoothing={"B": 0.2})
     assert len(fits["A"]["centres"]) == 1
-    assert fits["A"]["smoothing"] == peak_fitting.DEFAULT_SMOOTHING
+    assert fits["A"]["smoothing"] == peak_fitting.settings.SMOOTHING
     assert fits["B"]["smoothing"] == 0.2
     with pytest.raises(ValueError, match="not element projections"):
         peak_fitting.fit_dos_peaks(dos_dict=make_dos_dict(), projection="element", n_peaks={"Ca": 2})

@@ -38,7 +38,7 @@ def test_fetch_builds_aligned_dos_dict_and_caches(tmp_path, monkeypatch):
     np.testing.assert_array_equal(d["projection"]["Mg_1"]["densities"], [3.0, 4.0, 5.0])
     np.testing.assert_array_equal(d["projection"]["O_1"]["densities"], [30.0, 40.0, 50.0])
     assert d["metadata"] == {"mp_id": "mp-test", "formula": "MgO", "bin_width": pytest.approx(1e12)}
-    assert (tmp_path / "mp-test_dos.json").is_file()
+    assert (tmp_path / "data" / "mp-test_dos.json").is_file()
 
 
 def no_network(mp_id):

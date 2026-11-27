@@ -2,36 +2,36 @@ import pytest
 
 pytest.importorskip("strauss")
 
-from singingmaterials import run_from_yaml
+from singingmaterials import strauss_yaml
 
 
 def test_expand_sweeps_is_cartesian_product():
-    cases = list(run_from_yaml.expand_sweeps({"temp": [100, 300], "mode": ["synth", "choral"]}))
+    cases = list(strauss_yaml.expand_sweeps({"temp": [100, 300], "mode": ["synth", "sampler"]}))
     assert len(cases) == 4
-    assert {"temp": 300, "mode": "choral"} in cases
+    assert {"temp": 300, "mode": "sampler"} in cases
 
 
 def test_expand_sweeps_empty():
-    assert list(run_from_yaml.expand_sweeps({})) == [{}]
+    assert list(strauss_yaml.expand_sweeps({})) == [{}]
 
 
 def test_merge_later_dicts_take_precedence():
-    assert run_from_yaml.merge({"a": 1, "b": 1}, None, {"b": 2}) == {"a": 1, "b": 2}
+    assert strauss_yaml.merge({"a": 1, "b": 1}, None, {"b": 2}) == {"a": 1, "b": 2}
 
 
 def test_sanitise():
-    assert run_from_yaml.sanitise(None) == "none"
-    assert run_from_yaml.sanitise("O_6 Ca/1") == "O_6Ca1"
+    assert strauss_yaml.sanitise(None) == "none"
+    assert strauss_yaml.sanitise("O_6 Ca/1") == "O_6Ca1"
 
 
 def test_build_filename():
     cfg = {"mode": "synth", "sites": "C_1", "temp": 300, "mp_id": "mp-66", "name": "ignored"}
-    assert run_from_yaml.build_filename(cfg) == "mode-synth_sites-C_1_temp-300K_mp_id-mp-66.wav"
+    assert strauss_yaml.build_filename(cfg) == "mode-synth_sites-C_1_temp-300K_mp_id-mp-66.wav"
 
 
 def test_run_job_rejects_invalid_sites():
     with pytest.raises(ValueError):
-        run_from_yaml.run_job(sonifier=None, cfg={"mode": "synth", "sites": 3}, output="out.wav")
+        strauss_yaml.run_job(sonifier=None, cfg={"mode": "synth", "sites": 3}, output="out.wav")
 
 
 class FakeSonifier:
@@ -57,9 +57,9 @@ class FakeSonifier:
 
 def run(tmp_path, monkeypatch, spec_text):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(run_from_yaml, "PhononDOSSonifier", FakeSonifier)
+    monkeypatch.setattr(strauss_yaml, "StraussSonifier", FakeSonifier)
     (tmp_path / "spec.yml").write_text(spec_text)
-    run_from_yaml.run_spec("spec.yml")
+    strauss_yaml.run_spec("spec.yml")
 
 
 @pytest.mark.parametrize("spec_text", [
@@ -80,6 +80,20 @@ def test_globals_mp_id_takes_precedence(tmp_path, monkeypatch):
 def test_job_output_and_generated_names(tmp_path, monkeypatch):
     run(tmp_path, monkeypatch,
         "mp_id: mp-66\njobs:\n"
-        "  - name: one\n    mode: choral\n    sites: all\n    output: custom.wav\n"
+        "  - name: one\n    mode: sampler\n    sites: all\n    output: custom.wav\n"
         "  - name: two\n    mode: synth\n    sites: C_1\n")
-    assert FakeSonifier.outputs == ["custom.wav", "mode-synth_sites-C_1_mp_id-mp-66.wav"]
+    # an output in the spec is used as written; generated names go in settings.AUDIO_DIR
+    assert FakeSonifier.outputs == ["custom.wav", "audio/mode-synth_sites-C_1_mp_id-mp-66.wav"]
+
+
+def test_phonon_range_in_spec_is_in_thz(tmp_path, monkeypatch):
+    run(tmp_path, monkeypatch,
+        "globals:\n  mp_id: mp-66\n  fmin_phonon: 0.01\n  fmax_phonon: 40\njobs:\n  - name: one\n    mode: synth\n    sites: all\n")
+    assert FakeSonifier.init_kwargs["fmin_phonon"] == pytest.approx(1e10)
+    assert FakeSonifier.init_kwargs["fmax_phonon"] == pytest.approx(4e13)
+
+
+def test_phonon_range_in_hz_in_spec_is_an_error(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="looks like Hz"):
+        run(tmp_path, monkeypatch,
+            "globals:\n  mp_id: mp-66\n  fmax_phonon: 4e13\njobs:\n  - name: one\n    mode: synth\n    sites: all\n")

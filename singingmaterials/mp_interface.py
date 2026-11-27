@@ -1,7 +1,7 @@
 from dotenv import find_dotenv, load_dotenv
 import numpy as np
 import os
-from singingmaterials import utilities
+from singingmaterials import settings, utilities
 from pathlib import Path
 import json
 import pickle
@@ -63,13 +63,13 @@ def dos_data_from_mp_id(mp_id):
 
 def bandstructure_from_mp_id(mp_id):
     """return the phonon band structure (a pymatgen PhononBandStructureSymmLine, frequencies in THz) for a
-    material hosted on the Materials Project. The result is cached in the working directory as
-    {mp_id}_bs.json; delete this file to re-fetch. Needs a Materials Project API key."""
+    material hosted on the Materials Project. The result is cached as settings.CACHE_DIR/{mp_id}_bs.json
+    (data/ by default); delete this file to re-fetch. Needs a Materials Project API key."""
     from pymatgen.phonon.bandstructure import (
         PhononBandStructureSymmLine,
     )  # installed with mp-api
 
-    filepath = Path(f"{mp_id}_bs.json")
+    filepath = Path(settings.CACHE_DIR) / f"{mp_id}_bs.json"
     if filepath.is_file():
         print("Fetching band structure from existing file...")
         with open(filepath) as handle:
@@ -84,6 +84,7 @@ def bandstructure_from_mp_id(mp_id):
                 f"Materials Project entry {mp_id} does not appear to have phonon data"
             ) from e
 
+    filepath.parent.mkdir(parents=True, exist_ok=True)
     with open(filepath, "w") as handle:
         json.dump(bs.as_dict(), handle)
     return bs
@@ -91,10 +92,10 @@ def bandstructure_from_mp_id(mp_id):
 
 def get_dos_raw_mp(mp_id):
     """get the full and projected densities. Return as a nested dictionary. Arg is the materials project ID.
-    The result is cached in the working directory as {mp_id}_dos.json; delete this file to re-fetch."""
+    The result is cached as settings.CACHE_DIR/{mp_id}_dos.json (data/ by default); delete this file to re-fetch."""
 
-    filepath = Path(f"{mp_id}_dos.json")
-    legacy_filepath = Path(f"{mp_id}_dos.pickle")
+    filepath = Path(settings.CACHE_DIR) / f"{mp_id}_dos.json"
+    legacy_filepath = Path(f"{mp_id}_dos.pickle")  # older versions cached a pickle in the working directory
     if filepath.is_file():
         print("Fetching from existing file...")
         dos_dict = load_dos_json(filepath)
@@ -156,6 +157,7 @@ def save_dos_json(dos_dict, filepath):
             for site, data in dos_dict["projection"].items()
         },
     }
+    Path(filepath).parent.mkdir(parents=True, exist_ok=True)
     with open(filepath, "w") as handle:
         json.dump(serialisable, handle)
 

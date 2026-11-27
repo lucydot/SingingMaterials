@@ -1,8 +1,8 @@
 globals:
   duration: 10.0   
   mp_id: mp-66
-  fmin_phonon: 1e10
-  fmax_phonon: 4e13
+  fmin_phonon: 0.01   # THz
+  fmax_phonon: 40     # THz
   overwrite: True
 
 jobs:
@@ -11,7 +11,7 @@ jobs:
     sites: C_1
 
   - name: two
-    mode: choral
+    mode: sampler
     sites: C_1
 
 mix:

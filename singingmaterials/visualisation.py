@@ -261,7 +261,7 @@ def plot_dos(
     """
     Plot the total phonon density of states, with frequency in THz.
 
-    Give either an mp_id (fetched from the Materials Project and cached as {mp_id}_dos.json) or a dos_dict as
+    Give either an mp_id (fetched from the Materials Project and cached as data/{mp_id}_dos.json) or a dos_dict as
     returned by mp_interface.get_dos_raw_mp or dos_stats.dos_stats_analysis. Pass `ax` to draw into an existing
     axes. vertical=True puts frequency on the y-axis.
     """

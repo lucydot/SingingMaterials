@@ -2,8 +2,10 @@ import yaml
 import itertools
 import re
 from pathlib import Path
-from singingmaterials.phonon_dos_sonifier import PhononDOSSonifier
-from singingmaterials.phonon_mixer import start_mixing
+from singingmaterials import settings
+from singingmaterials.utilities import thz_to_hz
+from singingmaterials.strauss_sonifier import StraussSonifier
+from singingmaterials.strauss_mixer import start_mixing
 
 KEY_MAP = {    # TO FIX: THIS IS USED FOR NAMING FILES BUT IS INCONSISTENT WITH CLI
   "mode": "m",
@@ -31,20 +33,27 @@ def run_spec(path: str):
     job_order = [] 
 
     temp = globals_cfg.get("temp")
-    duration = globals_cfg.get("duration", 10.0)
-    fmin_phonon = globals_cfg.get("fmin_phonon", None)
-    fmax_phonon = globals_cfg.get("fmax_phonon", None)
+    duration = globals_cfg.get("duration")  # None: settings.DURATION
+    # in THz, like the command line
+    fmin_phonon = thz_to_hz(globals_cfg.get("fmin_phonon"), "fmin_phonon")
+    fmax_phonon = thz_to_hz(globals_cfg.get("fmax_phonon"), "fmax_phonon")
+    pitch_mapping = globals_cfg.get("pitch_mapping")  # None: settings.MAPPING
+    if globals_cfg.get("samples") is not None:
+        settings.SAMPLES_DIR = globals_cfg["samples"]
+    octaves_down = globals_cfg.get("octaves_down")  # None: settings.OCTAVES_DOWN
     # data source can be given under globals or, as in older specs, at the top level
     mp_id = globals_cfg.get("mp_id", spec.get("mp_id"))
     phonopy_filename = globals_cfg.get("phonopy_filename", spec.get("phonopy_filename"))
 
-    sonifier = PhononDOSSonifier(
+    sonifier = StraussSonifier(
                 mp_id=mp_id,
                 phonopy_filename = phonopy_filename,
                 duration=duration,
                 temperatures=[temp] if temp is not None else None,
                 fmin_phonon = fmin_phonon,
-                fmax_phonon = fmax_phonon
+                fmax_phonon = fmax_phonon,
+                pitch_mapping = pitch_mapping,
+                octaves_down = octaves_down,
                 )
 
     sonifier.print_available_sites(temperature=temp)
@@ -53,7 +62,9 @@ def run_spec(path: str):
         for job in jobs:
             cfg = merge(globals_cfg, sweep, job, spec)
 
-            output = cfg.get("output") or build_filename(cfg)
+            # an output given in the spec is used as written; otherwise a name is made in settings.AUDIO_DIR
+            output = cfg.get("output") or str(Path(settings.AUDIO_DIR) / build_filename(cfg))
+            Path(output).parent.mkdir(parents=True, exist_ok=True)
             overwrite = cfg.get("overwrite", False)
             output_path = Path(output)
 
@@ -142,8 +153,8 @@ def build_filename(cfg):
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="Create and mix phonon DOS sonifications from a yaml spec")
-    parser.add_argument('spec', help='Path to yaml spec file (see spec_example.yml)')
+    parser = argparse.ArgumentParser(prog="phonon-strauss-yaml", description="Create and mix phonon DOS sonifications from a yaml spec")
+    parser.add_argument('spec', help='Path to yaml spec file (see strauss_spec_example.yml)')
     args = parser.parse_args()
     run_spec(args.spec)
 

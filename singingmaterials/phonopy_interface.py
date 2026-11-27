@@ -1,12 +1,12 @@
 import phonopy
 import numpy as np
-from singingmaterials import _CM_INV_IN_THZ, _THZ_TO_HZ, utilities
+from singingmaterials import _THZ_TO_HZ, settings, utilities
 
 def get_dos_raw_phonopy(
     yaml_path: str,
     mp_id: str | None = None,
-    mesh: tuple[int, int, int] | int = (24, 24, 24),
-    freq_pitch_thz: float = _CM_INV_IN_THZ,
+    mesh: tuple[int, int, int] | float | None = None,
+    freq_pitch_thz: float | None = None,
 ) -> dict:
     """Load a phonopy_params.yaml file and return projected DOS as a dict.
  
@@ -15,16 +15,19 @@ def get_dos_raw_phonopy(
     yaml_path
         Path to a phonopy summary YAML; force constants must be present.
     mesh
-        q-point mesh for sampling the Brillouin zone. A scalar is broadcast
-        to all three directions by phonopy.
+        q-point mesh for sampling the Brillouin zone: three integers, or a length
+        in Angstrom, from which phonopy chooses the mesh for the cell
+        (N = max(1, round(length * |a*|)) along each axis). Defaults to settings.MESH.
     freq_pitch_thz
-        Frequency-bin spacing in THz. Default is 1 cm^-1
-        (~0.02998 THz), so ``bin_width`` is ~2.998e10 Hz in the output.
+        Frequency-bin spacing in THz. Defaults to settings.DOS_BIN_WIDTH
+        (1 cm^-1, ~0.02998 THz), so ``bin_width`` is ~2.998e10 Hz in the output.
  
     Returns
     -------
     dict matching the schema above.
     """    
+    mesh = settings.MESH if mesh is None else mesh
+    freq_pitch_thz = settings.DOS_BIN_WIDTH if freq_pitch_thz is None else freq_pitch_thz
     phonon = phonopy.load(yaml_path)
  
     # Projected DOS needs eigenvectors and the full (non-symmetry-reduced) mesh.
@@ -66,7 +69,7 @@ def get_dos_raw_phonopy(
         projection[label] = {"densities": density, "frequencies": frequencies}
  
     dos_dict = {
-        "metadata": {"mp_id": mp_id, "bin_width": bin_width},
+        "metadata": {"mp_id": mp_id, "formula": utilities.reduced_formula(symbols), "bin_width": bin_width},
         "projection": projection,
     }
         

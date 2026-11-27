@@ -18,9 +18,9 @@ def test_data_and_statistics_modules_import_without_optional_dependencies():
 
 
 def test_sonifier_explains_how_to_install_strauss():
-    result = run_without(["strauss"], "from singingmaterials import PhononDOSSonifier\n")
+    result = run_without(["strauss"], "from singingmaterials import StraussSonifier\n")
     assert result.returncode != 0
-    assert "SingingMaterials[sound]" in result.stderr
+    assert "SingingMaterials[strauss]" in result.stderr
 
 
 def test_fetching_from_materials_project_explains_how_to_install_mp_api(tmp_path):
@@ -32,7 +32,8 @@ def test_fetching_from_materials_project_explains_how_to_install_mp_api(tmp_path
 
 def test_cached_dos_read_without_mp_api(tmp_path):
     cached = {"metadata": {"mp_id": "mp-test"}, "projection": {}}
-    (tmp_path / "mp-test_dos.json").write_text(json.dumps(cached))
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "mp-test_dos.json").write_text(json.dumps(cached))
     result = run_without(
         ["mp_api"], "from singingmaterials import mp_interface\nmp_interface.get_dos_raw_mp('mp-test')\n", cwd=tmp_path)
     assert result.returncode == 0, result.stderr

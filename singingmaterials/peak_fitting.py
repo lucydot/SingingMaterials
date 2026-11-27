@@ -14,9 +14,8 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import minimize
 from scipy.signal import find_peaks
 
-_THZ = 1e12
-DEFAULT_N_PEAKS = 9
-DEFAULT_SMOOTHING = 0.3  # THz
+from singingmaterials import _THZ_TO_HZ as _THZ
+from singingmaterials import settings
 
 
 def gaussian(f, height, centre, fwhm):
@@ -32,12 +31,13 @@ def peak_model(f, heights, centres, fwhms):
     )
 
 
-def find_candidate_peaks(frequencies_thz, densities, smoothing=0.3):
+def find_candidate_peaks(frequencies_thz, densities, smoothing=None):
     """Return (indices of candidate peak positions, smoothed DOS).
 
-    Candidate peaks are wherethe smoothed DOS bends downwards most strongly (maxima of -d2g/df2).
+    Candidate peaks are where the smoothed DOS bends downwards most strongly (maxima of -d2g/df2).
     `smoothing` is the width (THz) of the Gaussian smoothing applied first, so small wiggles are not picked.
     The height condition requires the DOS to bend downwards so that zero values in the DOS aren't identified as peaks."""
+    smoothing = settings.SMOOTHING if smoothing is None else smoothing
     smoothed = gaussian_filter1d(
         densities, smoothing / (frequencies_thz[1] - frequencies_thz[0])
     )
@@ -69,16 +69,19 @@ def _fit_widths(frequencies_thz, densities, peaks):
 def fit_peaks(
     frequencies,
     densities,
-    n_peaks=DEFAULT_N_PEAKS,
-    smoothing=DEFAULT_SMOOTHING,
+    n_peaks=None,
+    smoothing=None,
     label="total",
     min_frequency=0.0,
 ):
     """Fit a single DOS (frequencies in Hz) with up to n_peaks Gaussians. `smoothing` is in THz.
+    n_peaks and smoothing default to settings.N_PEAKS and settings.SMOOTHING.
 
     Frequencies below min_frequency (THz) are left out of the fit; the returned curves start there.
     Returns a dict with the peak indices into the full `frequencies` array, centres and FWHMs (Hz), the DOS at each peak,
     the modes in each peak, the fitted and smoothed curves and the residuals."""
+    n_peaks = settings.N_PEAKS if n_peaks is None else n_peaks
+    smoothing = settings.SMOOTHING if smoothing is None else smoothing
     frequencies = np.asarray(frequencies, dtype=float)
     densities = np.asarray(densities, dtype=float)
     start = int(
@@ -137,7 +140,7 @@ def fit_peaks(
     }
 
 
-def _projections(dos_dict, projection):
+def projections(dos_dict, projection):
     """Return {label: (frequencies, densities)} for 'total', each 'element' or each 'site'."""
     if projection == "total":
         total = dos_dict["projection"]["total"]
@@ -160,17 +163,17 @@ def _projections(dos_dict, projection):
 
 def _setting_for(setting, label, default):
     """A setting is either one value for every projection, or a dict {label: value}; labels missing from the
-    dict use the default."""
+    dict, or a setting of None, use the default."""
     if isinstance(setting, dict):
-        return setting.get(label, default)
-    return setting
+        setting = setting.get(label)
+    return default if setting is None else setting
 
 
 def fit_dos_peaks(
     mp_id=None,
     dos_dict=None,
-    n_peaks=DEFAULT_N_PEAKS,
-    smoothing=DEFAULT_SMOOTHING,
+    n_peaks=None,
+    smoothing=None,
     projection="total",
     temperature=None,
     min_frequency=0.0,
@@ -183,7 +186,7 @@ def fit_dos_peaks(
     `projection` is 'total' for the total DOS, or 'element' / 'site' to fit each projected DOS separately.
 
     n_peaks and smoothing (THz) are either one value for every projection, or a dict by element / site label,
-    e.g. n_peaks={"Ca": 6, "C": 4}; labels missing from a dict use the defaults (9 peaks, 0.3 THz).
+    e.g. n_peaks={"Ca": 6, "C": 4}; labels missing from a dict use settings.N_PEAKS and settings.SMOOTHING.
 
     With temperature=None the athermal DOS is fitted. With a temperature (K), each DOS is first weighted by the
     Bose-Einstein occupation at that temperature (dos_stats.scale_by_occupation).
@@ -196,12 +199,12 @@ def fit_dos_peaks(
 
         dos_dict = mp_interface.get_dos_raw_mp(mp_id)
 
-    projections = _projections(dos_dict, projection)
+    sources = projections(dos_dict, projection)
     for name, setting in (("n_peaks", n_peaks), ("smoothing", smoothing)):
-        if isinstance(setting, dict) and set(setting) - set(projections):
+        if isinstance(setting, dict) and set(setting) - set(sources):
             raise ValueError(
-                f"{name} has labels {sorted(set(setting) - set(projections))} that are not "
-                f"{projection} projections of this material: {sorted(projections)}"
+                f"{name} has labels {sorted(set(setting) - set(sources))} that are not "
+                f"{projection} projections of this material: {sorted(sources)}"
             )
 
     if temperature is not None and temperature <= 0:
@@ -210,7 +213,7 @@ def fit_dos_peaks(
         )
 
     fits = {}
-    for label, (frequencies, densities) in projections.items():
+    for label, (frequencies, densities) in sources.items():
         if temperature is not None:
             from singingmaterials.dos_stats import scale_by_occupation
 
@@ -222,8 +225,8 @@ def fit_dos_peaks(
             densities,
             label=label,
             min_frequency=min_frequency,
-            n_peaks=_setting_for(n_peaks, label, DEFAULT_N_PEAKS),
-            smoothing=_setting_for(smoothing, label, DEFAULT_SMOOTHING),
+            n_peaks=_setting_for(n_peaks, label, settings.N_PEAKS),
+            smoothing=_setting_for(smoothing, label, settings.SMOOTHING),
         )
         fit["mp_id"] = mp_id or dos_dict.get("metadata", {}).get("mp_id")
         fit["projection"] = projection

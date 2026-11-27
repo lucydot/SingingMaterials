@@ -1,10 +1,6 @@
-import numpy as np
+import math
 
-def format_duration_for_strauss(duration_seconds: float) -> str:
-    """Convert duration in seconds to STRAUSS Score format "Xm Ys" """
-    minutes = int(duration_seconds // 60)
-    seconds = int(duration_seconds % 60)
-    return f"{minutes}m {seconds}s"
+import numpy as np
 
 def process_imaginary(phonon_frequencies):
     # remove any imaginary modes
@@ -20,3 +16,25 @@ def process_imaginary_dos(dos,phonon_frequencies) :
     dos_cleaned_frequencies = [dos[i] for i in range(len(phonon_frequencies)) if phonon_frequencies[i] > 0]
 
     return np.array(dos_cleaned_frequencies)
+
+
+def reduced_formula(symbols):
+    """Reduced formula from a list of element symbols, in order of first appearance,
+    e.g. ['Ca', 'Ca', 'C', 'C', 'O', 'O', 'O', 'O', 'O', 'O'] -> 'CaCO3'."""
+    counts = {}
+    for symbol in symbols:
+        counts[symbol] = counts.get(symbol, 0) + 1
+    divisor = math.gcd(*counts.values())
+    return "".join(f"{el}{n // divisor if n // divisor > 1 else ''}" for el, n in counts.items())
+
+
+def thz_to_hz(value, name="frequency"):
+    """A phonon frequency given in THz (on the command line or in a spec file), in Hz. None stays None.
+    Phonon frequencies are below ~100 THz, so a value above 10000 was almost certainly given in Hz: that is an
+    error, rather than a silently wrong range."""
+    if value is None:
+        return None
+    value = float(value)
+    if value > 1e4:
+        raise ValueError(f"{name} = {value:g} looks like Hz; give it in THz (e.g. {value / 1e12:g})")
+    return value * 1e12

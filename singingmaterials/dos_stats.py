@@ -34,6 +34,27 @@ def dos_stats_analysis(mp_id=None,phonopy_filename=None,temp=None):
 
     return dos_dict
 
+def frequency_range(dos_dict, min_frequency=None):
+    """(lowest, highest) positive phonon frequency (Hz) over all projections of a dos_dict: the phonon range that
+    the range pitch mappings put onto the audible range. The lowest is raised to min_frequency (THz, default
+    settings.MIN_PHONON_FREQUENCY), so the near-zero acoustic modes don't stretch the range."""
+    lows, highs = [], []
+    for entry in dos_dict['projection'].values():
+        f = np.asarray(entry['frequencies'])
+        f = f[f > 0]
+        if f.size:
+            lows.append(f.min())
+            highs.append(f.max())
+    if not lows:
+        raise ValueError("the DOS has no positive frequencies")
+    from singingmaterials import settings
+
+    floor = (settings.MIN_PHONON_FREQUENCY if min_frequency is None else min_frequency) * 1e12
+    low, high = float(min(lows)), float(max(highs))
+    if floor >= high:
+        raise ValueError(f"the minimum phonon frequency {floor / 1e12} THz is above the highest frequency in the DOS")
+    return max(low, floor), high
+
 def element_from_site_label(site_label):
     """return the element symbol from a site label, e.g. 'O_1' -> 'O', 'Mg' -> 'Mg', 'Fe2+_3' -> 'Fe'."""
     match = re.match(r"[A-Z][a-z]*", site_label)

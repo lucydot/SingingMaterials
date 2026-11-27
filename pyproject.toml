@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "SingingMaterials"
 dynamic = ["version"]
-description = "Sonification of first-principles phonon data using Strauss"
+description = "Sonification of first-principles phonon data using Strauss and Strudel"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]
 authors = [{ name = "Lucy Whalley" }]
-keywords = ["sonification", "phonons", "density of states", "materials science", "strauss"]
+keywords = ["sonification", "phonons", "density of states", "materials science", "strauss", "strudel"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -32,15 +32,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-sound = ["strauss", "pyyaml"]
+strauss = ["strauss", "pyyaml"]
 mp = ["mp-api"]
 phonopy = ["phonopy"]
-all = ["SingingMaterials[sound,mp,phonopy]"]
+strudel = ["SingingMaterials[mp]"]
+all = ["SingingMaterials[strauss,mp,phonopy,strudel]"]
 test = ["pytest"]
 
 [project.scripts]
-phonon-sonify = "singingmaterials.cli:main"
-phonon-sonify-yaml = "singingmaterials.run_from_yaml:main"
+phonon-info = "singingmaterials.info:main"
+phonon-strauss = "singingmaterials.strauss_cli:main"
+phonon-strauss-yaml = "singingmaterials.strauss_yaml:main"
+phonon-strudel = "singingmaterials.strudel_sonifier:main"
 
 [project.urls]
 Repository = "https://github.com/lucydot/SingingMaterials"
@@ -54,7 +57,7 @@ packages = ["singingmaterials"]
 version = { attr = "singingmaterials.__version__" }
 
 [tool.setuptools.package-data]
-singingmaterials = ["spec_example.yml"]
+singingmaterials = ["strauss_spec_example.yml", "sonify.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

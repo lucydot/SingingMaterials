@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from singingmaterials import utilities
 
@@ -17,6 +18,14 @@ def test_process_imaginary_dos_keeps_densities_aligned():
     np.testing.assert_array_equal(cleaned, [40, 50, 60])
 
 
-def test_format_duration_for_strauss():
-    assert utilities.format_duration_for_strauss(75) == "1m 15s"
-    assert utilities.format_duration_for_strauss(10.0) == "0m 10s"
+def test_reduced_formula():
+    assert utilities.reduced_formula(["Ca", "Ca", "C", "C"] + ["O"] * 6) == "CaCO3"
+    assert utilities.reduced_formula(["Mg", "O"]) == "MgO"
+    assert utilities.reduced_formula(["Al"] * 2 + ["O"] * 3) == "Al2O3"
+
+
+def test_thz_to_hz():
+    assert utilities.thz_to_hz(None) is None
+    assert utilities.thz_to_hz(40) == 40e12
+    with pytest.raises(ValueError, match="looks like Hz"):
+        utilities.thz_to_hz(4e13, "fmax_phonon")
