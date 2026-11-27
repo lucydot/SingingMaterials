@@ -112,7 +112,10 @@ def get_dos_raw_mp(mp_id):
         dos = dos_data_from_mp_id(mp_id)
 
         dos_dict = {}
-        dos_dict["metadata"] = {"mp_id": mp_id}
+        dos_dict["metadata"] = {
+            "mp_id": mp_id,
+            "formula": dos.structure.composition.reduced_formula,
+        }
         dos_dict["projection"] = {}
 
         raw_frequencies = np.array(dos.frequencies) * 1e12  # convert from THz to Hz

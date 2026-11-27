@@ -26,7 +26,7 @@ def test_fit_recovers_separated_gaussians(two_peak_dos):
     fit = peak_fitting.fit_peaks(f, dos, n_peaks=2, smoothing=0.1)
 
     spacing = f[1] - f[0]
-    for (centre, fwhm, height), c, w, h in zip(peaks, fit["centres"], fit["fwhms"], fit["heights"]):
+    for (centre, fwhm, height), c, w, h in zip(peaks, fit["centres"], fit["fwhms"], fit["dos"]):
         assert c == pytest.approx(centre, abs=spacing)
         assert w == pytest.approx(fwhm, rel=0.02)
         assert h == pytest.approx(height, rel=0.01)
@@ -69,7 +69,7 @@ def test_save_total_csv(tmp_path):
     path = peak_fitting.save_peak_fit(fits, tmp_path / "total.csv")
     header, rows = read_csv(path)
 
-    assert header == ["Peak Index", "Peak Height", "Frequency", "FWHM", "DOS Ratio", "Normalized DOS Ratio",
+    assert header == ["Peak Index", "Peak DOS", "Frequency", "FWHM", "DOS Ratio", "Normalized DOS Ratio",
                       "Frequency Ratio"]
     assert len(rows) == 2
     assert sum(float(r[5]) for r in rows) == pytest.approx(1.0)

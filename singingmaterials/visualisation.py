@@ -326,7 +326,7 @@ def plot_peak_fit(fit, show_smoothed=True):
 
     colors = plt.cm.viridis(np.linspace(0.15, 0.85, max(len(fit["centres"]), 1)))
     for color, h, c, w in zip(
-        colors, fit["heights"], fit["centres"] / 1e12, fit["fwhms"] / 1e12
+        colors, fit["dos"], fit["centres"] / 1e12, fit["fwhms"] / 1e12
     ):
         peak = h * np.exp(-4.0 * np.log(2.0) * ((f - c) / w) ** 2)
         ax1.plot(f, peak, color=color, linewidth=1.3, alpha=0.9)
@@ -383,7 +383,7 @@ def plot_peak_fits(fits, show_smoothed=True):
         )
         colors = plt.cm.viridis(np.linspace(0.15, 0.85, max(len(fit["centres"]), 1)))
         for color, h, c, w in zip(
-            colors, fit["heights"], fit["centres"] / 1e12, fit["fwhms"] / 1e12
+            colors, fit["dos"], fit["centres"] / 1e12, fit["fwhms"] / 1e12
         ):
             peak = h * np.exp(-4.0 * np.log(2.0) * ((f - c) / w) ** 2)
             ax.fill_between(f, 0, peak, color=color, alpha=0.25)

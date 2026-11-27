@@ -112,6 +112,8 @@ peak_fitting.save_peak_fit(fits)  # -> peak_fit_mp-3953_element.csv
 
 Pass `temperature` (K) to fit the DOS weighted by the Bose-Einstein occupation at that temperature. The [peak fitting tutorial](tutorials/peak_fitting.ipynb) explains the method and how to choose the settings.
 
+> **Breaking change (November 2026):** the fit dictionary key `"heights"` has been renamed to `"dos"`, and the CSV column "Peak Height" is now "Peak DOS". Code that reads `fit["heights"]` or the old column name needs updating.
+
 ## Package structure
 
 `mp_interface.py` : interface to the Materials Project database holding density of states data.

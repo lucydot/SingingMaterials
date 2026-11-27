@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pytest
 
 from singingmaterials import frequency_mapping as fm
@@ -69,3 +70,43 @@ def test_phonon_to_note_endpoints(mapping):
 def test_phonon_to_note_unknown_mapping_raises():
     with pytest.raises(ValueError):
         fm.phonon_to_note(5e12, FMIN_PH, FMAX_PH, FMIN_AU, FMAX_AU, mapping="not-a-mapping")
+
+
+def test_scaled_maps_reference_and_preserves_ratios():
+    f = np.array([0.5e12, 1e12, 3e12, 15e12])
+    audio = fm.phonon_to_audible_scaled(f, 1e12, 110.0)
+    assert audio[1] == pytest.approx(110.0)
+    assert audio / audio[0] == pytest.approx(f / f[0])
+
+
+def test_scaled_accepts_scalars():
+    assert fm.phonon_to_audible_scaled(2e12, 1e12, 110.0) == pytest.approx(220.0)
+
+
+@pytest.mark.parametrize("bad", [0, -1e12])
+def test_scaled_non_positive_raises(bad):
+    with pytest.raises(ValueError):
+        fm.phonon_to_audible_scaled(bad, 1e12, 110.0)
+    with pytest.raises(ValueError):
+        fm.phonon_to_audible_scaled(1e12, bad, 110.0)
+
+
+def test_octaves_divides_by_power_of_two():
+    assert fm.phonon_to_audible_octaves(1e12) == pytest.approx(1e12 / 2**33)
+    assert fm.phonon_to_audible_octaves(1e12, 34) == pytest.approx(1e12 / 2**34)
+    # one octave apart in phonons -> one octave apart in sound
+    low, high = fm.phonon_to_audible_octaves(np.array([4e12, 8e12]))
+    assert high / low == pytest.approx(2.0)
+
+
+def test_phonon_to_note_octaves():
+    # 1 THz down 33 octaves is 116.4 Hz, nearest note A#2
+    info = fm.phonon_to_note(1e12, mapping="octaves")
+    assert info["audible_frequency"] == pytest.approx(1e12 / 2**33)
+    assert info["note-octave"] == "A#2"
+    assert fm.phonon_to_note(1e12, mapping="octaves", octaves_down=32)["note-octave"] == "A#3"
+
+
+def test_phonon_to_note_range_mapping_needs_range():
+    with pytest.raises(ValueError):
+        fm.phonon_to_note(5e12, mapping="loglog")

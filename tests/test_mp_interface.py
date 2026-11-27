@@ -15,7 +15,10 @@ def fake_mp_dos():
     frequencies = np.array([-1.0, 0.0, 1.0, 2.0, 3.0])
     projected = [np.array([1.0, 2.0, 3.0, 4.0, 5.0]), np.array([10.0, 20.0, 30.0, 40.0, 50.0])]
     sites = [SimpleNamespace(label="Mg_1"), SimpleNamespace(label="O_1")]
-    structure = SimpleNamespace(relabel_sites=lambda: SimpleNamespace(sites=sites))
+    structure = SimpleNamespace(
+        relabel_sites=lambda: SimpleNamespace(sites=sites),
+        composition=SimpleNamespace(reduced_formula="MgO"),
+    )
     return SimpleNamespace(
         frequencies=frequencies,
         densities=projected[0] + projected[1],
@@ -34,7 +37,7 @@ def test_fetch_builds_aligned_dos_dict_and_caches(tmp_path, monkeypatch):
     np.testing.assert_array_equal(d["projection"]["total"]["densities"], [33.0, 44.0, 55.0])
     np.testing.assert_array_equal(d["projection"]["Mg_1"]["densities"], [3.0, 4.0, 5.0])
     np.testing.assert_array_equal(d["projection"]["O_1"]["densities"], [30.0, 40.0, 50.0])
-    assert d["metadata"] == {"mp_id": "mp-test", "bin_width": pytest.approx(1e12)}
+    assert d["metadata"] == {"mp_id": "mp-test", "formula": "MgO", "bin_width": pytest.approx(1e12)}
     assert (tmp_path / "mp-test_dos.json").is_file()
 
 

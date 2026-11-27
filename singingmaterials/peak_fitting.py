@@ -77,7 +77,7 @@ def fit_peaks(
     """Fit a single DOS (frequencies in Hz) with up to n_peaks Gaussians. `smoothing` is in THz.
 
     Frequencies below min_frequency (THz) are left out of the fit; the returned curves start there.
-    Returns a dict with the peak indices into the full `frequencies` array, centres and FWHMs (Hz), heights,
+    Returns a dict with the peak indices into the full `frequencies` array, centres and FWHMs (Hz), the DOS at each peak,
     the modes in each peak, the fitted and smoothed curves and the residuals."""
     frequencies = np.asarray(frequencies, dtype=float)
     densities = np.asarray(densities, dtype=float)
@@ -107,12 +107,12 @@ def fit_peaks(
     order = np.argsort(f_thz[peaks])
     peaks = np.array(peaks, dtype=int)[order]
     fwhms_thz = res.x[order] if res is not None else np.array([])
-    heights = densities[peaks]
-    fitted = peak_model(f_thz, heights, f_thz[peaks], fwhms_thz)
+    dos = densities[peaks]
+    fitted = peak_model(f_thz, dos, f_thz[peaks], fwhms_thz)
     modes = np.array(
         [
             np.trapezoid(gaussian(f_thz, h, c, w), f_thz)
-            for h, c, w in zip(heights, f_thz[peaks], fwhms_thz)
+            for h, c, w in zip(dos, f_thz[peaks], fwhms_thz)
         ]
     )
 
@@ -125,7 +125,7 @@ def fit_peaks(
         "min_frequency": min_frequency,
         "peak_indices": peaks + start,
         "centres": frequencies[peaks],
-        "heights": heights,
+        "dos": dos,
         "fwhms": fwhms_thz * _THZ,
         "modes": modes,
         "fitted": fitted,
@@ -235,7 +235,7 @@ def fit_dos_peaks(
 def save_peak_fit(fits, filename=None):
     """Write the fitted peaks to a CSV file, one row per peak, and return the file name.
 
-    Columns should be self explanatory, except forDOS Ratio and Frequency Ratio (relative to the tallest peak) and
+    Columns should be self explanatory, except for DOS Ratio and Frequency Ratio (relative to the tallest peak) and
     Normalized DOS Ratio (DOS ratios summing to 1 over the file). For a projected (element or site) fit the ratios are relative to the tallest peak across
     all species."""
     fits = list(fits.values())
@@ -253,7 +253,7 @@ def save_peak_fit(fits, filename=None):
 
     labels = [fit["label"] for fit in fits for _ in fit["peak_indices"]]
     indices = np.concatenate([fit["peak_indices"] for fit in fits])
-    heights = np.concatenate([fit["heights"] for fit in fits])
+    dos = np.concatenate([fit["dos"] for fit in fits])
     centres = np.concatenate([fit["centres"] for fit in fits])
     fwhms = np.concatenate([fit["fwhms"] for fit in fits])
     smoothings = sorted({fit["smoothing"] for fit in fits})
@@ -269,7 +269,7 @@ def save_peak_fit(fits, filename=None):
         )
         header = [
             "Peak Index",
-            "Peak Height",
+            "Peak DOS",
             "Frequency",
             "FWHM",
             "DOS Ratio",
@@ -277,16 +277,16 @@ def save_peak_fit(fits, filename=None):
             "Frequency Ratio",
         ]
         writer.writerow((["Species"] if projected else []) + header)
-        if len(heights) == 0:
+        if len(dos) == 0:
             return filename
-        ref = np.argmax(heights)
-        dos_ratios = heights / heights[ref]
+        ref = np.argmax(dos)
+        dos_ratios = dos / dos[ref]
         norm_dos_ratios = dos_ratios / np.sum(dos_ratios)
         freq_ratios = centres / centres[ref]
-        for i in range(len(heights)):
+        for i in range(len(dos)):
             row = [
                 indices[i],
-                heights[i],
+                dos[i],
                 centres[i],
                 fwhms[i],
                 dos_ratios[i],
@@ -310,9 +310,9 @@ def print_peak_fit(fit):
     if not fit["converged"]:
         print("  Warning: the width fit did not fully converge")
     for i, (c, h, w, m) in enumerate(
-        zip(fit["centres"], fit["heights"], fit["fwhms"], fit["modes"])
+        zip(fit["centres"], fit["dos"], fit["fwhms"], fit["modes"])
     ):
         print(
-            f"  Peak {i + 1}: Center = {c / _THZ:.3f} THz, Amplitude = {h:.4f}, FWHM = {w / _THZ:.3f} THz, "
+            f"  Peak {i + 1}: Center = {c / _THZ:.3f} THz, DOS = {h:.4f}, FWHM = {w / _THZ:.3f} THz, "
             f"Integrated Modes = {m:.2f}"
         )
