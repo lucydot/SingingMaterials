@@ -165,6 +165,8 @@ Pass `temperature` (K) to fit the DOS weighted by the Bose-Einstein occupation a
 
 ## Package structure
 
+See [`singingmaterials/README.md`](singingmaterials/README.md) for a diagram of how the modules fit together.
+
 `mp_interface.py` : interface to the Materials Project database holding density of states data.
 
 `phonopy_interface.py` : reads in data from a phonopy yml file, and generates density of states data for a given mesh. The phonopy files are distributed as part of [phonondb](https://github.com/atztogo/phonondb/blob/main/mdr/phonondb/README.md). This module requires phonopy to be installed.
@@ -175,7 +177,7 @@ Pass `temperature` (K) to fit the DOS weighted by the Bose-Einstein occupation a
 
 `visualisation.py` : functions for plotting the density of states data, the band structure and the peak fits. because seeing things is still useful.
 
-`info.py` : command-line summary of the DOS statistics and peaks of a material (`phonon-info`).
+`info_cli.py` : command-line summary of the DOS statistics and peaks of a material (`phonon-info`).
 
 `strudel_sonifier.py` : fits the DOS peaks and writes them as Strudel code and a strudel.cc link (`phonon-strudel`).
 

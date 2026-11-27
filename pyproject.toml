@@ -40,7 +40,7 @@ all = ["SingingMaterials[strauss,mp,phonopy,strudel]"]
 test = ["pytest"]
 
 [project.scripts]
-phonon-info = "singingmaterials.info:main"
+phonon-info = "singingmaterials.info_cli:main"
 phonon-strauss = "singingmaterials.strauss_cli:main"
 phonon-strauss-yaml = "singingmaterials.strauss_yaml:main"
 phonon-strudel = "singingmaterials.strudel_sonifier:main"
