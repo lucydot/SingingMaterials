@@ -24,6 +24,7 @@ function arp(p) {
 }
 
 // chord - all peaks sounding together as sine tones.
+// the attack and release removes clicking between cycles.
 function chord(p) {
   const notes = []
   for (let i = 0; i < p.freq.length; i++) {
@@ -32,6 +33,8 @@ function chord(p) {
       .gain(0.6 * p.D[i] / Math.sqrt(p.freq.length))
       .vib(4)
       .vibmod(wobble(p, i))
+      .attack(0.3)
+      .release(0.3)
     notes.push(note)
   }
   return stack(...notes)
@@ -52,6 +55,7 @@ function pluck(p) {
 }
 
 // spectrum - each peak is a band of filtered noise centred on freq with bandwidth = width.
+// the attack and release removes clicking between cycles.
 function spectrum(p) {
   const notes = []
   for (let i = 0; i < p.freq.length; i++) {
@@ -59,6 +63,8 @@ function spectrum(p) {
       .bpf(p.freq[i])
       .bpq(sharpness(p, i))
       .gain(p.D[i])
+      .attack(0.3)
+      .release(0.3)
     notes.push(note)
   }
   return stack(...notes)
