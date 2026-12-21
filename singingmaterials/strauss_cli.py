@@ -7,24 +7,19 @@ from singingmaterials.utilities import thz_to_hz
 from singingmaterials.strauss_sonifier import StraussSonifier
 
 def example_usage():
-    """Run three example sonifications of calcite (mp-3953) at 300 K."""
+    """Run two example sonifications of calcite (mp-3953) at 300 K."""
     sonifier = StraussSonifier(mp_id="mp-3953", temperatures=[300], duration=8.0)
     audio_dir = Path(settings.AUDIO_DIR)
     audio_dir.mkdir(parents=True, exist_ok=True)
 
     print("=" * 60)
-    print("Example 1: Show site info")
-    print("=" * 60)
-    sonifier.print_available_sites(temperature=300)
-
-    print("\n" + "=" * 60)
-    print("Example 2: Single site with vibrato")
+    print("Example 1: Single site with vibrato")
     print("=" * 60)
     sonifier.sonify_single_site(site_name="O_6", temperature=300, output_path=str(audio_dir / "example_O_6_vibrato.wav"),
                                 use_lfo=True, lfo_target="pitch", mode="synth")
 
     print("\n" + "=" * 60)
-    print("Example 3: All sites")
+    print("Example 2: All sites")
     print("=" * 60)
     sonifier.sonify_all_sites(temperature=300, output_path=str(audio_dir / "example_all_sites.wav"))
 
@@ -36,10 +31,6 @@ def example_usage():
 
 
 def main(argv=None):
-    print("="*60)
-    print("Phonon DOS Sonification with STRAUSS")
-    print("="*60)
-    
     parser = argparse.ArgumentParser(prog="phonon-strauss", description="Sonify phonon DOS with Strauss")
     parser.add_argument('mp_id', nargs='?', help='Materials Project ID')
     parser.add_argument('--temp', type=float, default=None, help='Temperature (K)')
@@ -60,7 +51,6 @@ def main(argv=None):
     parser.add_argument('--lfo', action='store_true', help='Enable LFO modulation from DOS quantiles')
     parser.add_argument('--lfo-target', choices=['pitch', 'volume'], default='pitch',
                        help='LFO target: pitch=vibrato, volume=tremolo')
-    parser.add_argument('--info', action='store_true', help='Show available sites')
     parser.add_argument('--output', type=str, default=None, help=f'Output file (default: a name made from the options, in {settings.AUDIO_DIR}/)')
     parser.add_argument('--mode',
                     default='spectral',
@@ -72,12 +62,12 @@ def main(argv=None):
     parser.add_argument('--examples', action='store_true', help='Run examples')
     
     args = parser.parse_args(argv)
-    if args.mp_id and not args.examples and not (args.info or args.all_sites or args.site or args.sites):
-        parser.error("specify --info, --all-sites, --site or --sites, e.g.\n"
-                     "  phonon-strauss mp-3953 --info --temp 300\n"
+    if args.mp_id and not args.examples and not (args.all_sites or args.site or args.sites):
+        parser.error("specify --all-sites, --site or --sites, e.g.\n"
                      "  phonon-strauss mp-3953 --temp 50 --all-sites\n"
                      "  phonon-strauss mp-3953 --site O_6 --lfo\n"
-                     "  phonon-strauss mp-3953 --temp 300 --sites O_6 Ca_1")
+                     "  phonon-strauss mp-3953 --temp 300 --sites O_6 Ca_1\n"
+                     "phonon-info mp-3953 lists the sites and the notes they play")
     if not args.mp_id and not args.examples:
         parser.error("provide an mp_id, or use --examples")
     if args.samples is not None:
@@ -94,7 +84,11 @@ def main(argv=None):
     if args.sites and len(args.sites) == 1:
         args.site = args.sites[0]
         args.sites = None
-    
+
+    print("="*60)
+    print("Phonon DOS Sonification with STRAUSS")
+    print("="*60)
+
     try:
         if args.examples:
             example_usage()
@@ -112,10 +106,7 @@ def main(argv=None):
                 octaves_down=args.octaves_down,
             )
             
-            if args.info:
-                sonifier.print_available_sites(temperature=args.temp)
-            
-            elif args.all_sites:
+            if args.all_sites:
                 sonifier.sonify_all_sites(
                     temperature=args.temp,
                     output_path=args.output,

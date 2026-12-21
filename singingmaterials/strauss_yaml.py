@@ -1,23 +1,10 @@
 import yaml
 import itertools
-import re
 from pathlib import Path
 from singingmaterials import settings
 from singingmaterials.utilities import thz_to_hz
 from singingmaterials.strauss_sonifier import StraussSonifier
 from singingmaterials.strauss_mixer import start_mixing
-
-KEY_MAP = {    # TO FIX: THIS IS USED FOR NAMING FILES BUT IS INCONSISTENT WITH CLI
-  "mode": "m",
-  "sites": "s",
-  "temp": "T",
-  "mapping": "map",
-  "lfo": "lfo",
-  "lfo_target": "lfo_tar",
-  "duration": "dur",
-  "mp_id" : "mp",
-  "phonopy_filename" : "pf"
-}
 
 def run_spec(path: str):
     with open(path) as f:
@@ -56,14 +43,12 @@ def run_spec(path: str):
                 octaves_down = octaves_down,
                 )
 
-    sonifier.print_available_sites(temperature=temp)
-
     for sweep in sweep_cases:
         for job in jobs:
             cfg = merge(globals_cfg, sweep, job, spec)
 
             # an output given in the spec is used as written; otherwise a name is made in settings.AUDIO_DIR
-            output = cfg.get("output") or str(Path(settings.AUDIO_DIR) / build_filename(cfg))
+            output = cfg.get("output") or str(default_output(sonifier, cfg))
             Path(output).parent.mkdir(parents=True, exist_ok=True)
             overwrite = cfg.get("overwrite", False)
             output_path = Path(output)
@@ -121,6 +106,15 @@ def run_job(sonifier, cfg, output):
     else:
         raise ValueError("Job must specify single site, a lit of sites, or `all`")
 
+def default_output(sonifier, cfg):
+    """The file a job is saved to when the spec gives no output: named as phonon-strauss names it
+    (StraussSonifier.default_output_path), so the same sound gets the same name either way."""
+    sites = cfg.get("sites")
+    if sites == "all":
+        sites = [s for s in sonifier.dos_dict["projection"] if s != "total"]
+    return sonifier.default_output_path(sites, cfg["mode"], cfg.get("temp"), cfg.get("lfo", False),
+                                        cfg.get("lfo_target", "pitch"), cfg.get("mapping"))
+
 def expand_sweeps(sweeps: dict):
     keys = sweeps.keys()
     values = sweeps.values()
@@ -134,23 +128,6 @@ def merge(*dicts):
             out.update(d)
     return out
     
-def sanitise(val):
-    if val is None:
-        return "none"
-    return re.sub(r"[^a-zA-Z0-9._-]+", "", str(val))
-
-def build_filename(cfg):
-    parts = []
-
-    for key in KEY_MAP:
-        if key in cfg:
-            v = cfg[key]
-            if key == "temp" and v is not None:
-                v = f"{v}K"
-            parts.append(f"{key}-{sanitise(v)}")
-
-    return "_".join(parts) + ".wav"
-
 def main():
     import argparse
     parser = argparse.ArgumentParser(prog="phonon-strauss-yaml", description="Create and mix phonon DOS sonifications from a yaml spec")

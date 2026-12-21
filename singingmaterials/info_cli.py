@@ -1,7 +1,8 @@
 """Print the phonon DOS statistics of a material, without making any sound.
 
-For the total DOS and each site (or element): the band centre, the 25% and 75% quantiles, the IQR and the
-Shannon entropy. Frequencies are in THz, and the band centre and quantiles are also shown as the note they
+For the total DOS and each site (or element): the band centre, the 25% and 75% quantiles, the IQR, the
+Shannon entropy and the integrated DOS (which sets each site's volume when phonon-strauss mixes sites).
+Frequencies are in THz, and the band centre and quantiles are also shown as the note they
 play at with the pitch mapping (--pitch-mapping, default settings.MAPPING), as phonon-strauss plays them.
 Use --pitch-mapping octaves to see the notes phonon-strudel plays.
 
@@ -36,6 +37,7 @@ def format_stats(label, stats, mapping_args):
         lines.append(f"  {name:<12} {f / _THZ:7.3f} THz -> {_note(f, mapping_args)}")
     lines.append(f"  {'IQR':<12} {stats['IQR'] / _THZ:7.3f} THz")
     lines.append(f"  {'Entropy':<12} {stats['shannon_entropy']:7.3f}")
+    lines.append(f"  {'Integrated':<12} {stats['integrated_dos']:7.3f}")
     return "\n".join(lines)
 
 

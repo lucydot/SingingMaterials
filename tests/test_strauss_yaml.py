@@ -1,3 +1,4 @@
+from pathlib import Path
 import pytest
 
 pytest.importorskip("strauss")
@@ -19,16 +20,6 @@ def test_merge_later_dicts_take_precedence():
     assert strauss_yaml.merge({"a": 1, "b": 1}, None, {"b": 2}) == {"a": 1, "b": 2}
 
 
-def test_sanitise():
-    assert strauss_yaml.sanitise(None) == "none"
-    assert strauss_yaml.sanitise("O_6 Ca/1") == "O_6Ca1"
-
-
-def test_build_filename():
-    cfg = {"mode": "synth", "sites": "C_1", "temp": 300, "mp_id": "mp-66", "name": "ignored"}
-    assert strauss_yaml.build_filename(cfg) == "mode-synth_sites-C_1_temp-300K_mp_id-mp-66.wav"
-
-
 def test_run_job_rejects_invalid_sites():
     with pytest.raises(ValueError):
         strauss_yaml.run_job(sonifier=None, cfg={"mode": "synth", "sites": 3}, output="out.wav")
@@ -40,9 +31,13 @@ class FakeSonifier:
     def __init__(self, **kwargs):
         FakeSonifier.init_kwargs = kwargs
         FakeSonifier.outputs = []
+        FakeSonifier.named = []
 
-    def print_available_sites(self, temperature=None):
-        pass
+    dos_dict = {"projection": {"total": {}, "C_1": {}, "C_2": {}}}
+
+    def default_output_path(self, sites, mode, temperature=None, use_lfo=False, lfo_target="pitch", mapping=None):
+        FakeSonifier.named.append((sites, mode, temperature, use_lfo, lfo_target, mapping))
+        return Path("audio") / f"{mode}.wav"
 
     def _record(self, output_path, **kwargs):
         FakeSonifier.outputs.append(output_path)
@@ -83,7 +78,14 @@ def test_job_output_and_generated_names(tmp_path, monkeypatch):
         "  - name: one\n    mode: sampler\n    sites: all\n    output: custom.wav\n"
         "  - name: two\n    mode: synth\n    sites: C_1\n")
     # an output in the spec is used as written; generated names go in settings.AUDIO_DIR
-    assert FakeSonifier.outputs == ["custom.wav", "audio/mode-synth_sites-C_1_mp_id-mp-66.wav"]
+    assert FakeSonifier.outputs == ["custom.wav", "audio/synth.wav"]
+    assert FakeSonifier.named == [("C_1", "synth", None, False, "pitch", None)]
+
+
+def test_generated_name_for_all_sites_lists_them(tmp_path, monkeypatch):
+    run(tmp_path, monkeypatch,
+        "mp_id: mp-66\njobs:\n  - name: one\n    mode: synth\n    sites: all\n    lfo: true\n    temp: 300\n")
+    assert FakeSonifier.named == [(["C_1", "C_2"], "synth", 300, True, "pitch", None)]
 
 
 def test_phonon_range_in_spec_is_in_thz(tmp_path, monkeypatch):

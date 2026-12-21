@@ -102,21 +102,6 @@ def test_nearest_sample():
     assert shift == pytest.approx(12 * np.log2(100.0 / 97.99886))
 
 
-def test_info_notes_match_what_plays(sonifier, capsys):
-    sonifier.print_available_sites()
-    stats = sonifier.get_site_stats("A_1")
-    assert f"{sonifier.to_audible(stats['band_centre']):.1f} Hz" in capsys.readouterr().out
-
-
-def test_print_available_sites_shows_quantiles(sonifier, capsys):
-    sonifier.print_available_sites(temperature=300)
-    out = capsys.readouterr().out
-    stats = sonifier.get_site_stats("A_1", 300)
-    assert f"Q25:          {stats['quantile_25']:.2e} Hz" in out
-    assert f"Q75:          {stats['quantile_75']:.2e} Hz" in out
-    assert "(300K)" in out
-
-
 def test_get_site_stats_errors(sonifier):
     with pytest.raises(ValueError, match="not found"):
         sonifier.get_site_stats("Zz_9")
@@ -127,8 +112,27 @@ def test_get_site_stats_errors(sonifier):
 def test_single_site_default_output_path(sonifier, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     sonifier.sonify_single_site("A_1", mode="spectral")
-    assert [p.name for p in (tmp_path / "audio").glob("*.wav")] == ["phonon_mp-test_athermal_spectral__A_1.wav"]
+    assert [p.name for p in (tmp_path / "audio").glob("*.wav")] == ["phonon_mp-test_A_1_spectral_athermal_1s.wav"]
     assert not list(tmp_path.glob("*.wav"))
+
+
+@pytest.mark.parametrize("args, name", [
+    (("A_1", "synth", 300, True, "volume"), "phonon_mp-test_A_1_synth_lfo-volume_300K_1s.wav"),
+    # the LFO only changes the sound in synth mode, and the mapping only in spectral mode
+    (("A_1", "spectral", None, True, "pitch"), "phonon_mp-test_A_1_spectral_athermal_1s.wav"),
+    (("A_1", "sampler", None, False, "pitch", "log"), "phonon_mp-test_A_1_sampler_athermal_1s.wav"),
+    (("A_1", "spectral", None, False, "pitch", "log"), "phonon_mp-test_A_1_spectral_log_athermal_1s.wav"),
+    ((["A_1", "B_1"], "synth", 300.0), "phonon_mp-test_A_1+B_1_synth_300K_1s.wav"),
+])
+def test_default_output_path_names(sonifier, tmp_path, monkeypatch, args, name):
+    monkeypatch.chdir(tmp_path)
+    assert sonifier.default_output_path(*args).name == name
+
+
+def test_default_output_path_includes_duration(patch_mp, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    names = {StraussSonifier(mp_id="mp-test", duration=d).default_output_path("A_1").name for d in (5, 7.5, 10)}
+    assert names == {f"phonon_mp-test_A_1_spectral_athermal_{d}s.wav" for d in ("5", "7.5", "10")}
 
 
 @pytest.mark.parametrize("mode", ["spectral", "synth"])

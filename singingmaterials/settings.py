@@ -34,7 +34,7 @@ SMOOTHING = 0.3  # THz; smoothing used to find the candidate peaks
 DURATION = 10.0  # seconds
 BASE_NOTE = "G2"  # the note Strauss builds its score on
 AUDIO_SYSTEM = "stereo"  # Strauss audio setup, e.g. "mono", "stereo", "5.1"
-SAMPLES_DIR = None  # folder of .wav samples for the sampler mode (e.g. choir samples), named <folder>_<note>.wav, e.g. samples_A#4.wav
+SAMPLES_DIR = None  # folder of .wav samples for the sampler mode (e.g. choir samples), each named <anything>_<note>.wav, e.g. 01_G2.wav
 
 # ---- phonopy (phonondb) files: how the DOS is calculated from the force constants ----
 MESH = 100.0  # q-point mesh: a length in Angstrom (the grid scales with the cell), or three integers, e.g. (24, 24, 24)

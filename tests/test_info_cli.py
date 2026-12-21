@@ -11,6 +11,7 @@ def test_info_prints_total_and_sites(patch_mp, capsys):
         assert f"\n{label}\n" in out
     # site A_1 is a Gaussian centred on 5 THz: 5e12 / 2**35 = 145.5 Hz, nearest note D3
     assert "Band centre    5.000 THz ->   145.5 Hz D3" in out
+    assert "  Integrated  " in out
 
 
 def test_info_by_element_at_temperature(patch_mp, capsys):

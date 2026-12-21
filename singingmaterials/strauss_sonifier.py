@@ -123,12 +123,24 @@ class StraussSonifier:
         else:
             print(f"Pitch mapping: {self.pitch_mapping}")
         
-    def _default_output_path(self, description):
-        """settings.AUDIO_DIR/phonon_<mp_id or phonopy file name>_<description>.wav, creating the folder."""
+    def default_output_path(self, sites, mode='spectral', temperature=None, use_lfo=False, lfo_target='pitch',
+                            mapping=None):
+        """The file a sonification is saved to when no output path is given, creating settings.AUDIO_DIR:
+        settings.AUDIO_DIR/phonon_<source>_<sites>_<mode>[_lfo-<target>][_<mapping>]_<temp>_<duration>s.wav,
+        e.g. audio/phonon_mp-3953_Ca_1+O_6_synth_lfo-pitch_300K_10s.wav. sites is a site name or a list of them.
+        The LFO is only named in synth mode and the mapping only in spectral mode, where they change the sound."""
         source = self.mp_id or Path(self.phonopy_filename).stem
+        site_str = sites if isinstance(sites, str) else "+".join(sites)
+        parts = [f"phonon_{source}", site_str, mode]
+        if use_lfo and mode == 'synth':
+            parts.append(f"lfo-{lfo_target}")
+        if mapping and mode == 'spectral':
+            parts.append(mapping)
+        parts.append(f"{temperature:g}K" if temperature else "athermal")
+        parts.append(f"{self.duration:g}s")
         audio_dir = Path(settings.AUDIO_DIR)
         audio_dir.mkdir(parents=True, exist_ok=True)
-        return audio_dir / f"phonon_{source}_{description}.wav"
+        return audio_dir / ("_".join(parts) + ".wav")
 
     @property
     def mapping_args(self):
@@ -144,35 +156,6 @@ class StraussSonifier:
             f = np.clip(f, self.fmin_phonon, self.fmax_phonon)
         result = frequency_mapping.to_audible(f, **self.mapping_args)
         return float(result) if np.ndim(result) == 0 else result
-
-    def print_available_sites(self, temperature: Optional[float] = None):
-        """Print information about available sites at an optionally specified temperature"""
-        print(f"\nAvailable sites for {self.mp_id or self.phonopy_filename}:")
-        print("="*80)
-        
-        for site in self.dos_dict['projection'].keys():
-            site_data = self.dos_dict['projection'][site]
-            
-            if temperature is not None and 'thermal' in site_data['stats']:
-                if str(temperature) in site_data['stats']['thermal']:
-                    stats = site_data['stats']['thermal'][str(temperature)]
-                    label = f"{int(temperature)}K"
-                else:
-                    stats = site_data['stats']['athermal']
-                    label = "athermal"
-            else:
-                stats = site_data['stats']['athermal']
-                label = "athermal"
-            
-            print(f"\n{site:>15} ({label})")
-            for name, key in (("Band centre:", "band_centre"), ("Q25:", "quantile_25"), ("Q75:", "quantile_75")):
-                f_audio = self.to_audible(stats[key])  # the pitch that synth and sampler play
-                note, octave = frequency_mapping.frequency_to_note(f_audio)
-                print(f"  {name:<13} {stats[key]:.2e} Hz → {f_audio:.1f} Hz ({note}{octave})")
-            print(f"  IQR:          {stats['IQR']:.2e} Hz")
-            print(f"  Integrated:   {stats['integrated_dos']:.2e}")
-        
-        print("\n" + "="*80)
 
     def get_site_stats(self,
                       site_name: str,
@@ -296,7 +279,7 @@ class StraussSonifier:
         
         Args:
             site_name: Site to sonify (e.g., 'Fe_2', 'O_6')
-            sample_path: Directory of .wav samples named <folder>_<note>.wav (defaults to settings.SAMPLES_DIR)
+            sample_path: Directory of .wav samples, each named <anything>_<note>.wav (defaults to settings.SAMPLES_DIR)
             temperature: Temperature in K (None for athermal)
         """
         sample_path = sample_path or settings.SAMPLES_DIR
@@ -544,10 +527,7 @@ class StraussSonifier:
 
         # Save
         if output_path is None:
-            temp_str = f"{int(temperature)}K" if temperature else "athermal"
-            lfo_str = lfo_target if use_lfo else None
-            mapping_str = mapping if mapping else None
-            output_path = self._default_output_path(f"{temp_str}_{mode}_{lfo_str or mapping_str or ''}_{site_name}")
+            output_path = self.default_output_path(site_name, mode, temperature, use_lfo, lfo_target, mapping)
         soni.save(str(output_path))
         print(f"{'='*60}\n")
 
@@ -606,11 +586,7 @@ class StraussSonifier:
 
         # Save
         if output_path is None:
-            temp_str = f"{int(temperature)}K" if temperature else "athermal"
-            site_name_str = " ".join(site_name_list)
-            lfo_str = lfo_target if use_lfo else None
-            mapping_str = mapping if mapping else None
-            output_path = self._default_output_path(f"{temp_str}_{mode}_{lfo_str or mapping_str or ''}_{site_name_str}")
+            output_path = self.default_output_path(site_name_list, mode, temperature, use_lfo, lfo_target, mapping)
 
         joint_soni.save(str(output_path))
         print(f"{'='*60}\n")

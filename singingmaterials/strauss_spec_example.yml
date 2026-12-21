@@ -4,6 +4,7 @@ globals:
   fmin_phonon: 0.01   # THz
   fmax_phonon: 40     # THz
   overwrite: True
+  samples: path/to/choir_samples # needed for the sampler job
 
 jobs:
   - name: one
@@ -18,8 +19,8 @@ mix:
   output: diamond_test_mix.wav
   fade: 9.0          
   curve: tri        
-  mode: super  
-  # order: ["one", "six", "two","three","six", "five", "three", "five"]
+  mode: concat  
+  order: ["one", "two"]
   weights:
     one: 0.3
     two: 0.7
