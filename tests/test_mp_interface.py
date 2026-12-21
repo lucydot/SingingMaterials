@@ -108,3 +108,10 @@ def test_missing_phonon_data_raises(monkeypatch):
     monkeypatch.setattr(mp_interface, "_mp_rester", lambda: FailingRester("key"))
     with pytest.raises(ValueError, match="mp-test"):
         mp_interface.dos_data_from_mp_id("mp-test")
+
+
+def test_missing_api_key_is_a_clear_error(monkeypatch):
+    pytest.importorskip("mp_api")
+    monkeypatch.delenv("MP_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="No Materials Project API key"):
+        mp_interface._mp_rester()

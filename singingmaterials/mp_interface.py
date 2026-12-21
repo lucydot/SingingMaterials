@@ -21,7 +21,13 @@ def _mp_rester():
             "Reading from the Materials Project needs mp-api, which is an optional dependency. "
             'Install it with: pip install "SingingMaterials[mp]"'
         ) from e
-    return MPRester(os.getenv("MP_API_KEY"))
+    api_key = os.getenv("MP_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "No Materials Project API key found. Get one at https://materialsproject.org/api and set MP_API_KEY "
+            "in a .env file (in the working directory or a parent) or as an environment variable."
+        )
+    return MPRester(api_key)
 
 
 def gamma_frequencies_from_mp_id(mp_id):
@@ -34,7 +40,7 @@ def gamma_frequencies_from_mp_id(mp_id):
             bs = mpr.get_phonon_bandstructure_by_material_id(mp_id)
         except Exception as e:
             raise ValueError(
-                f"Materials Project entry {mp_id} does not appear to have phonon data"
+                f"Materials Project entry {mp_id} does not appear to have phonon data ({e})"
             ) from e
     print("extracting frequencies for qpoint {}".format(bs.qpoints[0].cart_coords))
 
@@ -55,7 +61,7 @@ def dos_data_from_mp_id(mp_id):
             dos = mpr.get_phonon_dos_by_material_id(mp_id)
         except Exception as e:
             raise ValueError(
-                f"Materials Project entry {mp_id} does not appear to have phonon data"
+                f"Materials Project entry {mp_id} does not appear to have phonon data ({e})"
             ) from e
 
     return dos
@@ -81,7 +87,7 @@ def bandstructure_from_mp_id(mp_id):
             bs = mpr.get_phonon_bandstructure_by_material_id(mp_id).to_pmg
         except Exception as e:
             raise ValueError(
-                f"Materials Project entry {mp_id} does not appear to have phonon data"
+                f"Materials Project entry {mp_id} does not appear to have phonon data ({e})"
             ) from e
 
     filepath.parent.mkdir(parents=True, exist_ok=True)
